@@ -1,0 +1,61 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Java Bug Localizer</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; }
+    textarea { width: 100%; }
+    table { border-collapse: collapse; width: 100%; margin-top: 16px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    th { background: #f2f2f2; }
+  </style>
+</head>
+<body>
+<h2>BugFinder — Java-only Bug Localizer</h2>
+<p>Paste bug report, upload project ZIP, click Localize.</p>
+
+<div>
+  <label>Bug report:</label><br>
+  <textarea id="bug" rows="6">NullPointerException occurs when clicking Load Profile on dashboard.</textarea>
+</div>
+<div style="margin-top:12px;">
+  <label>Project ZIP:</label>
+  <input type="file" id="zip" accept=".zip">
+</div>
+<div style="margin-top:12px;">
+  <button onclick="send()">Localize</button>
+</div>
+
+<div id="result"></div>
+
+<script>
+async function send(){
+  const bug = document.getElementById('bug').value;
+  const zip = document.getElementById('zip').files[0];
+  if(!zip){ alert("Choose zip file of project"); return; }
+  const fd = new FormData();
+  fd.append('bug_report', bug);
+  fd.append('project_zip', zip);
+  document.getElementById('result').innerText = "Processing... this may take a few seconds.";
+  const res = await fetch('/localize', { method:'POST', body: fd });
+  if(!res.ok){
+    const t = await res.text();
+    document.getElementById('result').innerText = "Error: " + t;
+    return;
+  }
+  const json = await res.json();
+  if(json.length === 0) {
+    document.getElementById('result').innerText = "No results.";
+    return;
+  }
+  let html = "<table><tr><th>Rank</th><th>File</th><th>Score</th></tr>";
+  for(let r of json){
+    html += `<tr><td>${r.rank}</td><td>${r.file}</td><td>${r.score.toFixed(6)}</td></tr>`;
+  }
+  html += "</table>";
+  document.getElementById('result').innerHTML = html;
+}
+</script>
+</body>
+</html>
